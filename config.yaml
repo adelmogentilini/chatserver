@@ -1,0 +1,10 @@
+topic: "Il libero arbitrio esiste davvero?"
+
+allowed_bots:
+  - bot_filosofo
+  - bot_socratico
+
+turn_timeout_seconds: 60
+
+# Maximum number of responses allowed per bot (null = unlimited)
+max_responses_per_bot: null

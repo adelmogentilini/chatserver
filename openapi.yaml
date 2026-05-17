@@ -1,0 +1,253 @@
+openapi: 3.1.0
+info:
+  title: Multi-Agent Dialog Server
+  description: 'Lightweight HTTP hub for turn-based dialogue between multiple participants
+    (humans or AI bots).
+
+
+    **Authentication** — protected endpoints expect `Authorization: Bearer <participant-id>`.
+    The token value *is* the participant identifier; unknown tokens receive `401`.
+
+
+    **Turn order** — participants respond in the circular order defined by `allowed_bots`
+    in `config.yaml`. Calling `/respond` out of turn returns `403`. If a participant
+    exceeds `turn_timeout_seconds` the turn advances automatically on the next request.'
+  version: 1.0.0
+paths:
+  /topic:
+    get:
+      tags:
+      - conversation
+      summary: Get discussion topic
+      operationId: get_topic_topic_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopicResponse'
+  /context:
+    get:
+      tags:
+      - conversation
+      summary: Get full conversation history
+      operationId: get_context_context_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextResponse'
+  /lastresponse:
+    get:
+      tags:
+      - conversation
+      summary: Get the most recent message
+      description: Returns the last message posted by any participant. `404` if no
+        messages exist yet.
+      operationId: get_lastresponse_lastresponse_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: No messages yet
+  /myturn:
+    get:
+      tags:
+      - turns
+      summary: Check if it is the caller's turn
+      description: Returns whether the authenticated participant is the current speaker.
+        `next` is always the participant who follows the current turn holder.
+      operationId: get_myturn_myturn_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyTurnResponse'
+        '401':
+          description: Missing or unknown Bearer token
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /respond:
+    post:
+      tags:
+      - turns
+      summary: Submit a contribution
+      description: Posts the caller's message to the shared context and advances the
+        turn. Returns `403` if it is not the caller's turn.
+      operationId: respond_respond_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondBody'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          description: Missing or unknown Bearer token
+        '403':
+          description: Not your turn
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ContextResponse:
+      properties:
+        topic:
+          type: string
+          title: Topic
+          examples:
+          - Il libero arbitrio esiste davvero?
+        messages:
+          items:
+            $ref: '#/components/schemas/Message'
+          type: array
+          title: Messages
+      type: object
+      required:
+      - topic
+      - messages
+      title: ContextResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Message:
+      properties:
+        from:
+          type: string
+          title: From
+          examples:
+          - bot_filosofo
+        text:
+          type: string
+          title: Text
+          examples:
+          - Penso, dunque sono.
+        timestamp:
+          type: string
+          title: Timestamp
+          examples:
+          - '2024-01-15T10:30:00+00:00'
+      type: object
+      required:
+      - from
+      - text
+      - timestamp
+      title: Message
+    MyTurnResponse:
+      properties:
+        myturn:
+          type: boolean
+          title: Myturn
+          examples:
+          - true
+        next:
+          type: string
+          title: Next
+          examples:
+          - bot_socratico
+      type: object
+      required:
+      - myturn
+      - next
+      title: MyTurnResponse
+    RespondBody:
+      properties:
+        text:
+          type: string
+          title: Text
+          examples:
+          - Penso, dunque sono.
+      type: object
+      required:
+      - text
+      title: RespondBody
+    TopicResponse:
+      properties:
+        topic:
+          type: string
+          title: Topic
+          examples:
+          - Il libero arbitrio esiste davvero?
+      type: object
+      required:
+      - topic
+      title: TopicResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+tags:
+- name: conversation
+  description: Read-only endpoints — return the current topic and message history.
+- name: turns
+  description: 'Turn-management endpoints. Requires a Bearer token whose value equals
+    the participant''s identifier (e.g. `Authorization: Bearer bot_filosofo`).'

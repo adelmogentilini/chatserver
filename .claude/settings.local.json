@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:localhost)",
+      "Bash(curl -s http://localhost:8000/topic)",
+      "Bash(curl -s http://localhost:8000/context)",
+      "Bash(curl *)",
+      "Bash(python -c \"import json,sys; ctx=json.load\\(sys.stdin\\); [print\\(f'[{m[\\\\\"timestamp\\\\\"][:19]}] {m[\\\\\"from\\\\\"]}: {m[\\\\\"text\\\\\"]}'\\) for m in ctx['messages']]\")",
+      "Bash(python -c ' *)"
+    ]
+  }
+}
