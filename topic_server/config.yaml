@@ -1,0 +1,13 @@
+llm:
+  # Any OpenAI-compatible endpoint (OpenAI, Ollama, LM Studio, vLLM, ...).
+  base_url: "http://localhost:11434/v1"
+  api_key: null
+
+compaction:
+  # When a topic has this many unsummarized messages, refresh the rolling
+  # summary in the background.
+  trigger_messages: 20
+  # How many recent full messages accompany the summary in every context.
+  context_messages: 5
+
+snapshot_path: "topic_server_state.json"

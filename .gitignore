@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+topic_server/topic_server_state.json
+bot_manager/bot_manager_state.json
+*.state.json.tmp
+
+# local agent tooling (installed skills, editor/agent settings)
+.agents/
+.claude/
+skills-lock.json

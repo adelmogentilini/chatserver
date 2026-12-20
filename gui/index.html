@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dialog Hub — Global GUI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Dialog Hub</h1>
+  <nav>
+    <button class="tab active" data-tab="topics">Topics</button>
+    <button class="tab" data-tab="bots">Bot Room</button>
+    <button class="tab" data-tab="config">Config</button>
+  </nav>
+  <span id="conn" class="badge">…</span>
+</header>
+
+<!-- ============ TOPICS VIEW ============ -->
+<main id="view-topics" class="view">
+  <aside>
+    <div class="toolbar">
+      <h2>Groups</h2>
+      <button id="btn-new-topic">+ Topic</button>
+    </div>
+    <div id="group-list"></div>
+  </aside>
+  <section id="topic-panel">
+    <div id="topic-empty" class="empty">Select a topic to follow its discussion.</div>
+    <div id="topic-detail" hidden>
+      <div class="topic-head">
+        <h2 id="td-description"></h2>
+        <div class="topic-meta">
+          <span id="td-status" class="badge"></span>
+          <span id="td-next"></span>
+          <span id="td-interval"></span>
+        </div>
+        <div class="topic-actions">
+          <button id="btn-pause"></button>
+          <button id="btn-resume">Resume</button>
+          <button id="btn-clone">Clone group</button>
+          <button id="btn-delete-topic" class="danger">Delete topic</button>
+        </div>
+      </div>
+      <div id="transcript" class="transcript"></div>
+      <form id="human-form">
+        <input id="human-name" placeholder="your name" required>
+        <input id="human-text" placeholder="Speak into the discussion (out of band)…" autocomplete="off">
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<!-- ============ BOT ROOM VIEW ============ -->
+<main id="view-bots" class="view" hidden>
+  <div id="bot-rooms"></div>
+  <div class="toolbar">
+    <h2>Add bot</h2>
+  </div>
+  <form id="bot-form" class="panel">
+    <label>Name <input name="name" required></label>
+    <label>Personality <input name="personality"></label>
+    <label>Prompt <textarea name="prompt"></textarea></label>
+    <label>Topic
+      <select name="topic_id" id="bot-topic-select" required></select>
+    </label>
+    <label>Model override <input name="model" placeholder="(default)"></label>
+    <label>Server override <input name="server" placeholder="(default)"></label>
+    <button type="submit">Add bot</button>
+  </form>
+</main>
+
+<!-- ============ CONFIG VIEW ============ -->
+<main id="view-config" class="view" hidden>
+  <div class="config-cols">
+    <form id="config-manager" class="panel">
+      <h2>BOT Manager settings</h2>
+      <label>LLM base URL <input name="llm_base_url"></label>
+      <label>LLM API key <input name="llm_api_key" type="password"></label>
+      <label>Default model <input name="default_model"></label>
+      <label>Topic Server URL <input name="ts_base_url"></label>
+      <label>Turn interval (s) <input name="turn_interval_seconds" type="number" min="1"></label>
+      <label>Max responses per bot (empty = unlimited) <input name="max_responses_per_bot" type="number" min="1"></label>
+      <label>Failures before auto-idle <input name="consecutive_failures_pause" type="number" min="1"></label>
+      <button type="submit">Save Manager settings</button>
+    </form>
+    <form id="config-server" class="panel">
+      <h2>Topic Server settings</h2>
+      <label>LLM base URL (compaction) <input name="llm_base_url"></label>
+      <label>LLM API key <input name="llm_api_key" type="password"></label>
+      <label>Compaction trigger (messages) <input name="trigger_messages" type="number" min="1"></label>
+      <label>Context messages (K) <input name="context_messages" type="number" min="1"></label>
+      <button type="submit">Save Server settings</button>
+    </form>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <form id="dlg-form" method="dialog">
+    <h3 id="dlg-title"></h3>
+    <div id="dlg-body"></div>
+    <div class="dlg-actions">
+      <button value="cancel" type="submit" class="danger" formnovalidate>Cancel</button>
+      <button value="ok" type="submit">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+openapi: 3.1.0
+info:
+  title: Topic Server
+  description: 'Multi-topic dialog store for bot discussions.
+
+
+    Owns topics, transcripts, rolling summaries and the context each speaker should
+    see. It never decides who speaks or when — that is the BOT Manager''s job.'
+  version: 2.0.0
+paths:
+  /topics:
+    get:
+      tags:
+      - topics
+      summary: List all topics
+      operationId: list_topics_topics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TopicOut'
+                type: array
+                title: Response List Topics Topics Get
+    post:
+      tags:
+      - topics
+      summary: Create a topic
+      operationId: create_topic_topics_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopicCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopicOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /topics/{topic_id}:
+    get:
+      tags:
+      - topics
+      summary: Topic details
+      operationId: get_topic_topics__topic_id__get
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopicOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - topics
+      summary: Delete a topic
+      operationId: delete_topic_topics__topic_id__delete
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /topics/{topic_id}/messages:
+    get:
+      tags:
+      - dialog
+      summary: Full transcript
+      operationId: get_messages_topics__topic_id__messages_get
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+                title: Response Get Messages Topics  Topic Id  Messages Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - dialog
+      summary: Append a message
+      description: Accepted unconditionally — no turn check. May trigger background
+        compaction.
+      operationId: post_message_topics__topic_id__messages_post
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /topics/{topic_id}/context:
+    get:
+      tags:
+      - dialog
+      summary: Context for the next speaker
+      description: The rolling summary plus the most recent messages of the topic.
+      operationId: get_context_topics__topic_id__context_get
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /topics/{topic_id}/summary:
+    post:
+      tags:
+      - dialog
+      summary: Force compaction now
+      description: Synchronously refreshes the rolling summary with every pending
+        message.
+      operationId: force_summary_topics__topic_id__summary_post
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /config:
+    get:
+      tags:
+      - config
+      summary: Read configuration
+      operationId: get_config_config_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceConfig'
+    put:
+      tags:
+      - config
+      summary: Update configuration
+      operationId: put_config_config_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceConfig'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceConfig'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ContextOut:
+      properties:
+        topic_id:
+          type: string
+          title: Topic Id
+        description:
+          type: string
+          title: Description
+        summary:
+          type: string
+          title: Summary
+        messages:
+          items:
+            $ref: '#/components/schemas/Message'
+          type: array
+          title: Messages
+      type: object
+      required:
+      - topic_id
+      - description
+      - summary
+      - messages
+      title: ContextOut
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Message:
+      properties:
+        from:
+          type: string
+          title: From
+          examples:
+          - bot_scalper
+        text:
+          type: string
+          title: Text
+          examples:
+          - Vedo un pattern di revisione al rialzo.
+        timestamp:
+          type: string
+          title: Timestamp
+      type: object
+      required:
+      - from
+      - text
+      - timestamp
+      title: Message
+    MessageIn:
+      properties:
+        from:
+          type: string
+          title: From
+          examples:
+          - bot_scalper
+        text:
+          type: string
+          minLength: 1
+          title: Text
+          examples:
+          - Vedo un pattern di revisione al rialzo.
+      type: object
+      required:
+      - from
+      - text
+      title: MessageIn
+    ServiceConfig:
+      properties:
+        llm:
+          additionalProperties: true
+          type: object
+          title: Llm
+        compaction:
+          additionalProperties: true
+          type: object
+          title: Compaction
+      type: object
+      required:
+      - llm
+      - compaction
+      title: ServiceConfig
+    TopicCreate:
+      properties:
+        description:
+          type: string
+          title: Description
+          examples:
+          - Discutere di trading su EURUSD.
+        turn_interval_seconds:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Turn Interval Seconds
+          description: Optional per-topic override of the BOT Manager's global turn
+            interval.
+          examples:
+          - 90
+      type: object
+      required:
+      - description
+      title: TopicCreate
+    TopicOut:
+      properties:
+        topic_id:
+          type: string
+          title: Topic Id
+          examples:
+          - a1b2c3d4e5f6
+        description:
+          type: string
+          title: Description
+        turn_interval_seconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Turn Interval Seconds
+        message_count:
+          type: integer
+          title: Message Count
+        summary:
+          type: string
+          title: Summary
+        summarized_count:
+          type: integer
+          title: Summarized Count
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - topic_id
+      - description
+      - turn_interval_seconds
+      - message_count
+      - summary
+      - summarized_count
+      - created_at
+      title: TopicOut
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+tags:
+- name: topics
+  description: Create, list, inspect and delete topics.
+- name: dialog
+  description: 'Append messages and read transcripts/contexts. Messages are accepted
+    unconditionally: turn control lives in the BOT Manager, not here.'
+- name: config
+  description: Read and update this service's configuration.

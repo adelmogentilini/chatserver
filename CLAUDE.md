@@ -4,73 +4,71 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A lightweight HTTP server acting as a shared dialogue hub for multiple participants (humans or AI bots). The server coordinates conversation turns, maintains context in memory, and handles token-based authentication.
+V2 of a multi-bot discussion hub, split into two decoupled services (ADR 0001) plus a static GUI:
+
+- **Topic Server** (`topic_server/`): owns topics, transcripts, rolling summaries and the context each speaker receives. Dialog-only; accepts every message unconditionally.
+- **BOT Manager** (`bot_manager/`): owns bots, schedules turns (Round Robin by default, pluggable strategies), calls the LLM on each bot's behalf (ADR 0002 — bots are internal), and serves the GUI at `/`.
+- **GUI** (`gui/`): vanilla HTML/JS, polls both services, three views (Topics, Bot Room, Config).
+
+No database: each component persists to a JSON snapshot on every change. **No auth** (ADR 0003): services are localhost-only by design — never expose them beyond the machine.
 
 ## Expected Stack
 
-- **Language**: Python
-- **Framework**: FastAPI (preferred) or Flask
-- **Config**: PyYAML (`config.yaml`)
-- **Storage**: In-memory only (no database in v1)
+- Python 3.11, FastAPI, PyYAML, httpx
+- Tests: pytest (httpx TestClient)
 
 ## Commands
 
 ```bash
-# Install dependencies
 pip install -r requirements.txt
 
-# Run the server (Swagger UI available at http://localhost:8000/docs)
-uvicorn main:app --reload
+uvicorn topic_server.main:app --port 8100    # Swagger at /docs
+uvicorn bot_manager.main:app --port 8200     # GUI at /, Swagger at /docs
 
-# Regenerate openapi.yaml from the live schema
-python -c "import yaml; from main import app; open('openapi.yaml','w').write(yaml.dump(app.openapi(), allow_unicode=True, sort_keys=False))"
-
-# Run all tests
 pytest tests/ -v
 
-# Run a single test
-pytest tests/test_api.py::test_turn_timeout_advances_once
+# Regenerate the per-component openapi snapshots after any endpoint/model change
+# (exact commands in AGENTS.md)
 ```
 
-## Architecture
+## Configuration
 
-### Configuration (`config.yaml`)
+Each component loads its own YAML **relative to its own directory**, at import time:
 
-```yaml
-topic: "Il libero arbitrio esiste davvero?"
-allowed_bots:
-  - bot_filosofo
-  - bot_socratico
-  - human_mario
-  - moderatore
-turn_timeout_seconds: 60
-```
+| File | Keys |
+|---|---|
+| `topic_server/config.yaml` | `llm.base_url`, `llm.api_key`, `compaction.trigger_messages`, `compaction.context_messages`, `snapshot_path` |
+| `bot_manager/config.yaml` | `llm.base_url`, `llm.api_key`, `default_model`, `topic_server.base_url`, `turn_interval_seconds` (global default; topics may override per-topic), `max_responses_per_bot` (null = unlimited), `consecutive_failures_pause`, `turn_strategy`, `scheduler_enabled`, `snapshot_path` |
 
-### Authentication
+Both services also expose `GET/PUT /config` (used by the GUI's Config view); `PUT` rewrites the YAML file.
 
-Bearer token in `Authorization` header — the token value **is** the participant identifier (e.g., `Authorization: Bearer bot_filosofo`). No separate user/password lookup.
+## Topic Server API
 
-### State Machine (Turn Management)
+| Endpoint | Method | Description |
+|---|---|---|
+| `/topics` | POST/GET | Create (auto `topic_id`, optional `turn_interval_seconds`) / list topics |
+| `/topics/{id}` | GET/DELETE | Details / delete (no guard — the Manager owns the guard) |
+| `/topics/{id}/messages` | GET/POST | Full transcript / append a message (always accepted, `201`) |
+| `/topics/{id}/context` | GET | `{topic_id, description, summary, messages[-K:]}` — context for the next speaker |
+| `/topics/{id}/summary` | POST | Force synchronous compaction |
+| `/config` | GET/PUT | Service config |
 
-- Turns rotate circularly through `allowed_bots` in config order
-- If a participant does not call `/respond` within `turn_timeout_seconds`, the turn advances automatically
-- `/respond` called out of turn → `403 Forbidden`
-- Missing/invalid token → `401 Unauthorized`
+## BOT Manager API
 
-### API Endpoints (v1)
+| Endpoint | Method | Description |
+|---|---|---|
+| `/groups` | GET | Topics + bots + rotation status (`running`/`paused`/`idle` + reason, `next_bot`) |
+| `/topics` | POST | Create topic (proxied to the Topic Server) |
+| `/topics/{id}` | DELETE | Delete; **409** while bots are attached |
+| `/groups/{id}/pause` · `/resume` | POST | Pause / resume (resume resets response counters and failures) |
+| `/groups/{id}/clone` | POST | New empty topic with same description + one **new** bot entity per source bot |
+| `/bots` | POST/GET | Add / list bots |
+| `/bots/{id}` | PATCH/DELETE | Edit / remove |
+| `/config` | GET/PUT | Manager config |
 
-| Endpoint | Method | Description | Response shape |
-|---|---|---|---|
-| `/topic` | GET | Discussion topic | `{"topic": "..."}` |
-| `/context` | GET | Full conversation history | `{"topic": "...", "messages": [{from, text, timestamp}]}` |
-| `/lastresponse` | GET | Most recent message | `{"from": "...", "text": "...", "timestamp": "..."}` |
-| `/myturn` | GET | Is it my turn? | `{"myturn": bool, "next": "..."}` |
-| `/respond` | POST | Submit a contribution | — |
+## Architecture notes
 
-### In-Memory State
-
-The server holds all state in a single shared object:
-- Current topic (string)
-- Messages list (append-only)
-- Current turn index (pointer into `allowed_bots`)
-- Timestamp of when the current turn started (for timeout enforcement)
+- The Manager→Server and Manager→LLM seams are the two test injection points: swap `state.server` / `state.speaker` (see `tests/test_bot_manager.py`).
+- The scheduler runs only when `scheduler_enabled` is true; a successful `run_turn` sets `next_due = now + interval`, and the loop skips paused/idle topics.
+- `max_responses_per_bot` exhausted → topic goes `idle` with `caps_exhausted`; 3 consecutive LLM failures → `idle` with `llm_failures`.
+- Full agent guidance (gotchas, test patterns, openapi regeneration): `AGENTS.md`. Domain language: `GLOSSARY-MAP.md`.

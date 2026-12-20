@@ -1,0 +1,27 @@
+llm:
+  # Default OpenAI-compatible endpoint used by every bot that does not
+  # override `server`/`model`.
+  base_url: "http://localhost:11434/v1"
+  api_key: null
+default_model: "llama3"
+
+# Where the Topic Server lives.
+topic_server:
+  base_url: "http://localhost:8100"
+
+# Default pause between turns (seconds). Topics may override it per-topic.
+turn_interval_seconds: 90
+
+# Safety net: max responses per bot (null = unlimited). When every bot of a
+# group is exhausted, the topic goes idle until resumed (resume resets the
+# counters).
+max_responses_per_bot: 20
+
+# Consecutive failed LLM turns before a topic auto-idles.
+consecutive_failures_pause: 3
+
+turn_strategy: "round_robin"
+
+scheduler_enabled: true
+
+snapshot_path: "bot_manager_state.json"

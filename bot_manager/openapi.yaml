@@ -1,0 +1,448 @@
+openapi: 3.1.0
+info:
+  title: BOT Manager
+  description: 'Owns bots and decides who speaks and when. Calls the OpenAI-compatible
+    LLM on each bot''s behalf (ADR 0002) and posts results to the Topic Server.
+
+
+    Also serves the Global GUI as static files.'
+  version: 2.0.0
+paths:
+  /groups:
+    get:
+      tags:
+      - groups
+      summary: All topic groups with status
+      operationId: list_groups_groups_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response List Groups Groups Get
+  /topics:
+    post:
+      tags:
+      - groups
+      summary: Create a topic (proxied to the Topic Server)
+      operationId: create_topic_topics_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopicCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /topics/{topic_id}:
+    delete:
+      tags:
+      - groups
+      summary: Delete a topic
+      operationId: delete_topic_topics__topic_id__delete
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /groups/{topic_id}/pause:
+    post:
+      tags:
+      - groups
+      summary: Pause a group's rotation
+      operationId: pause_group_groups__topic_id__pause_post
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /groups/{topic_id}/resume:
+    post:
+      tags:
+      - groups
+      summary: Resume a group
+      operationId: resume_group_groups__topic_id__resume_post
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /groups/{topic_id}/clone:
+    post:
+      tags:
+      - groups
+      summary: Clone a group
+      description: 'Copy a group onto a fresh, empty topic: the new bots are distinct
+
+        entities (new IDs) — clones never share a discussion with their source.'
+      operationId: clone_group_groups__topic_id__clone_post
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /bots:
+    get:
+      tags:
+      - bots
+      summary: All bots
+      operationId: list_bots_bots_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response List Bots Bots Get
+    post:
+      tags:
+      - bots
+      summary: Add a bot
+      operationId: add_bot_bots_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /bots/{bot_id}:
+    patch:
+      tags:
+      - bots
+      summary: Edit a bot
+      operationId: patch_bot_bots__bot_id__patch
+      parameters:
+      - name: bot_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Bot Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Patch Bot Bots  Bot Id  Patch
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - bots
+      summary: Remove a bot
+      operationId: delete_bot_bots__bot_id__delete
+      parameters:
+      - name: bot_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Bot Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /config:
+    get:
+      tags:
+      - config
+      summary: Read configuration
+      operationId: get_config_config_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerConfig'
+    put:
+      tags:
+      - config
+      summary: Update configuration
+      operationId: put_config_config_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerConfig'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerConfig'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    BotIn:
+      properties:
+        name:
+          type: string
+          title: Name
+          examples:
+          - bot_scalper
+        personality:
+          type: string
+          title: Personality
+          default: ''
+          examples:
+          - Impaziente, ossessionato dal prezzo.
+        prompt:
+          type: string
+          title: Prompt
+          default: ''
+          examples:
+          - Cerca setup scalping su EURUSD.
+        topic_id:
+          type: string
+          title: Topic Id
+          examples:
+          - a1b2c3d4e5f6
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+        server:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Server
+      type: object
+      required:
+      - name
+      - topic_id
+      title: BotIn
+    BotPatch:
+      properties:
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        personality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Personality
+        prompt:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Prompt
+        topic_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Topic Id
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+        server:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Server
+      type: object
+      title: BotPatch
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ManagerConfig:
+      properties:
+        llm:
+          additionalProperties: true
+          type: object
+          title: Llm
+        default_model:
+          type: string
+          title: Default Model
+        topic_server:
+          additionalProperties: true
+          type: object
+          title: Topic Server
+        turn_interval_seconds:
+          type: integer
+          title: Turn Interval Seconds
+        max_responses_per_bot:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Max Responses Per Bot
+        consecutive_failures_pause:
+          type: integer
+          title: Consecutive Failures Pause
+        turn_strategy:
+          type: string
+          title: Turn Strategy
+      type: object
+      required:
+      - llm
+      - default_model
+      - topic_server
+      - turn_interval_seconds
+      - max_responses_per_bot
+      - consecutive_failures_pause
+      - turn_strategy
+      title: ManagerConfig
+    TopicCreate:
+      properties:
+        description:
+          type: string
+          title: Description
+          examples:
+          - Discutere di trading su EURUSD.
+        turn_interval_seconds:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Turn Interval Seconds
+      type: object
+      required:
+      - description
+      title: TopicCreate
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+tags:
+- name: groups
+  description: 'Topic groups: status, pause/resume, clone, delete.'
+- name: bots
+  description: Bot CRUD. Every bot belongs to exactly one topic.
+- name: config
+  description: Read and update the Manager's configuration.
