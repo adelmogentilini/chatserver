@@ -1,3 +1,4 @@
+import httpx
 import yaml as yaml_mod
 import pytest
 from fastapi.testclient import TestClient
@@ -272,6 +273,35 @@ def test_scheduler_syncs_topics_from_server(client):
     make_topic(state, "secondo")
     state.sync_topics()
     assert set(state.runtime) == {t["topic_id"] for t in state.server.list_topics()}
+
+
+# ---------------------------------------------------------------------------
+# InternalBotSpeaker
+# ---------------------------------------------------------------------------
+
+def test_internal_speaker_sends_session_header(monkeypatch):
+    """OpenCode Go requires a stable x-opencode-session per conversation:
+    the speaker derives it from the topic id of the context."""
+    captured = {}
+
+    def handler(request):
+        captured["headers"] = dict(request.headers)
+        return httpx.Response(200, json={"choices": [{"message": {"content": " ciao "}}]})
+
+    transport = httpx.MockTransport(handler)
+    original_client = httpx.Client
+    monkeypatch.setattr(
+        bm.httpx, "Client",
+        lambda **kw: original_client(transport=transport, **kw),
+    )
+    speaker = bm.InternalBotSpeaker({"base_url": "https://llm/v1", "api_key": "secret"}, "model-x")
+    text = speaker.speak(
+        {"name": "bot_a"},
+        {"topic_id": "t1", "description": "d", "summary": "", "messages": []},
+    )
+    assert text == "ciao"  # content is stripped
+    assert captured["headers"]["x-opencode-session"] == "dialoghub-t1"
+    assert captured["headers"]["authorization"] == "Bearer secret"
 
 
 # ---------------------------------------------------------------------------

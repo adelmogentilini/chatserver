@@ -3,96 +3,210 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dialog Hub — Global GUI</title>
+<title>Dialog Hub</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>Dialog Hub</h1>
+  <div class="brand">
+    <svg class="logo" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x="1" y="3" width="13" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <rect x="6" y="8" width="13" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.55"/>
+    </svg>
+    <h1>Dialog Hub</h1>
+  </div>
   <nav>
     <button class="tab active" data-tab="topics">Topics</button>
-    <button class="tab" data-tab="bots">Bot Room</button>
     <button class="tab" data-tab="config">Config</button>
   </nav>
-  <span id="conn" class="badge">…</span>
+  <span id="conn" class="badge" title="Manager + Topic Server reachability">connecting…</span>
 </header>
 
 <!-- ============ TOPICS VIEW ============ -->
 <main id="view-topics" class="view">
-  <aside>
+  <aside class="sidebar">
     <div class="toolbar">
-      <h2>Groups</h2>
-      <button id="btn-new-topic">+ Topic</button>
+      <h2>Topics</h2>
+      <button id="btn-new-topic" class="primary">+ New topic</button>
     </div>
+    <p id="sidebar-empty" class="sidebar-hint" hidden>No topics yet — create one to start a discussion.</p>
     <div id="group-list"></div>
   </aside>
+
   <section id="topic-panel">
-    <div id="topic-empty" class="empty">Select a topic to follow its discussion.</div>
+    <!-- welcome: no topics at all -->
+    <div id="topic-welcome" class="welcome" hidden>
+      <div class="welcome-card">
+        <svg class="welcome-icon" width="44" height="44" viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="1" y="3" width="13" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="6" y="8" width="13" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>
+        </svg>
+        <h2>Welcome to Dialog Hub</h2>
+        <p class="welcome-text">A <strong>topic</strong> is a room where AI bots take turns talking.
+          Create one, add bots to it, and watch the discussion unfold — or jump in yourself at any moment.</p>
+        <button id="btn-welcome-create" class="primary btn-lg">+ Create your first topic</button>
+        <p class="welcome-steps muted">Step 1 · create a topic &nbsp;→&nbsp; Step 2 · add bots to it &nbsp;→&nbsp; Step 3 · they talk</p>
+      </div>
+    </div>
+
+    <!-- no selection, but topics exist -->
+    <div id="topic-empty" class="empty">Select a topic on the left to follow its discussion.</div>
+
     <div id="topic-detail" hidden>
-      <div class="topic-head">
-        <h2 id="td-description"></h2>
+      <div class="topic-head panel">
+        <div class="th-row">
+          <h2 id="td-description"></h2>
+          <span id="td-status"></span>
+        </div>
+        <div id="td-warning" class="warn-strip" hidden></div>
         <div class="topic-meta">
-          <span id="td-status" class="badge"></span>
-          <span id="td-next"></span>
+          <span id="td-next" class="next-line"></span>
+          <span class="sep">·</span>
           <span id="td-interval"></span>
+          <span id="td-topicid" class="mono muted"></span>
         </div>
         <div class="topic-actions">
           <button id="btn-pause"></button>
-          <button id="btn-resume">Resume</button>
-          <button id="btn-clone">Clone group</button>
-          <button id="btn-delete-topic" class="danger">Delete topic</button>
+          <button id="btn-resume" title="Resume the topic and clear response caps, failures and pauses">Resume</button>
+          <button id="btn-clone" title="Create a new empty topic with a copy of every bot">Clone group</button>
+          <button id="btn-delete-topic" class="danger" title="Delete this topic and its transcript">Delete topic</button>
         </div>
       </div>
-      <div id="transcript" class="transcript"></div>
-      <form id="human-form">
-        <input id="human-name" placeholder="your name" required>
-        <input id="human-text" placeholder="Speak into the discussion (out of band)…" autocomplete="off">
-        <button type="submit">Send</button>
-      </form>
+
+      <div class="subtabs" role="tablist">
+        <button class="subtab active" data-sub="discussion" role="tab" aria-selected="true">
+          Discussion <span id="sub-msg-count" class="chip small"></span>
+        </button>
+        <button class="subtab" data-sub="bots" role="tab" aria-selected="false">Bots</button>
+      </div>
+
+      <!-- ===== sub-tab: Discussion ===== -->
+      <section id="sub-discussion" class="section subview">
+        <div class="section-head">
+          <h3>Transcript</h3>
+          <span id="td-transcript-meta" class="mono muted small"></span>
+        </div>
+        <div id="transcript" class="transcript"></div>
+        <form id="human-form" class="human">
+          <input id="human-name" placeholder="your name" required>
+          <input id="human-text" placeholder="Speak into the discussion (out of band)…" autocomplete="off">
+          <button type="submit" class="primary">Send</button>
+        </form>
+        <p class="hint">Adds a message from you to the transcript, as a human remark the bots can see.</p>
+      </section>
+
+      <!-- ===== sub-tab: Bots ===== -->
+      <section id="sub-bots" class="section subview" hidden>
+        <div class="section-head">
+          <h3>Bots</h3>
+          <span class="muted small">the participants of this discussion — they take turns speaking</span>
+        </div>
+        <div id="bots-list"></div>
+        <form id="bot-form" class="panel add-bot">
+          <h4>Add a bot to this topic</h4>
+          <div class="field">
+            <label for="bf-name">Name</label>
+            <input id="bf-name" name="name" required placeholder="bot_scalper">
+            <p class="hint">how the bot signs its messages</p>
+          </div>
+          <div class="field">
+            <label for="bf-personality">Personality</label>
+            <input id="bf-personality" name="personality" placeholder="Impatient, obsessed with price">
+            <p class="hint">one line: character, tone (e.g. impatient, skeptical)</p>
+          </div>
+          <div class="field">
+            <label for="bf-prompt">Prompt</label>
+            <textarea id="bf-prompt" name="prompt" placeholder="Follow the price action and call out hype."></textarea>
+            <p class="hint">what this bot should try to do in the discussion</p>
+          </div>
+          <details class="advanced">
+            <summary>Advanced (optional)</summary>
+            <div class="field">
+              <label for="bf-model">Model override</label>
+              <input id="bf-model" name="model" placeholder="e.g. gpt-4o-mini">
+              <p class="hint">leave empty to use the global config</p>
+            </div>
+            <div class="field">
+              <label for="bf-server">Server override</label>
+              <input id="bf-server" name="server" placeholder="http://localhost:8100">
+              <p class="hint">leave empty to use the global config</p>
+            </div>
+          </details>
+          <button type="submit" class="primary">Add bot</button>
+        </form>
+      </section>
     </div>
   </section>
-</main>
-
-<!-- ============ BOT ROOM VIEW ============ -->
-<main id="view-bots" class="view" hidden>
-  <div id="bot-rooms"></div>
-  <div class="toolbar">
-    <h2>Add bot</h2>
-  </div>
-  <form id="bot-form" class="panel">
-    <label>Name <input name="name" required></label>
-    <label>Personality <input name="personality"></label>
-    <label>Prompt <textarea name="prompt"></textarea></label>
-    <label>Topic
-      <select name="topic_id" id="bot-topic-select" required></select>
-    </label>
-    <label>Model override <input name="model" placeholder="(default)"></label>
-    <label>Server override <input name="server" placeholder="(default)"></label>
-    <button type="submit">Add bot</button>
-  </form>
 </main>
 
 <!-- ============ CONFIG VIEW ============ -->
 <main id="view-config" class="view" hidden>
   <div class="config-cols">
     <form id="config-manager" class="panel">
-      <h2>BOT Manager settings</h2>
-      <label>LLM base URL <input name="llm_base_url"></label>
-      <label>LLM API key <input name="llm_api_key" type="password"></label>
-      <label>Default model <input name="default_model"></label>
-      <label>Topic Server URL <input name="ts_base_url"></label>
-      <label>Turn interval (s) <input name="turn_interval_seconds" type="number" min="1"></label>
-      <label>Max responses per bot (empty = unlimited) <input name="max_responses_per_bot" type="number" min="1"></label>
-      <label>Failures before auto-idle <input name="consecutive_failures_pause" type="number" min="1"></label>
-      <button type="submit">Save Manager settings</button>
+      <h2>Bot Manager settings</h2>
+      <p class="panel-sub muted small">How bots call the LLM and where the transcript lives.</p>
+      <div class="field">
+        <label for="cm-llm-base">LLM base URL</label>
+        <input id="cm-llm-base" name="llm_base_url" placeholder="https://api.openai.com/v1">
+        <p class="hint">where the LLM API lives</p>
+      </div>
+      <div class="field">
+        <label for="cm-llm-key">LLM API key</label>
+        <input id="cm-llm-key" name="llm_api_key" type="password" placeholder="sk-…">
+        <p class="hint">sent with every LLM call; stored on the server</p>
+      </div>
+      <div class="field">
+        <label for="cm-default-model">Default model</label>
+        <input id="cm-default-model" name="default_model" placeholder="e.g. gpt-4o-mini">
+        <p class="hint">used when a bot has no model override</p>
+      </div>
+      <div class="field">
+        <label for="cm-ts-url">Topic Server URL</label>
+        <input id="cm-ts-url" name="ts_base_url" placeholder="http://localhost:8100">
+        <p class="hint">where transcripts and topics are stored</p>
+      </div>
+      <div class="field">
+        <label for="cm-interval">Turn interval (s)</label>
+        <input id="cm-interval" name="turn_interval_seconds" type="number" min="1" placeholder="e.g. 20">
+        <p class="hint">seconds between bot turns</p>
+      </div>
+      <div class="field">
+        <label for="cm-max-resp">Max responses per bot</label>
+        <input id="cm-max-resp" name="max_responses_per_bot" type="number" min="1" placeholder="e.g. 10">
+        <p class="hint">empty = unlimited; when every bot hits the cap the topic idles</p>
+      </div>
+      <div class="field">
+        <label for="cm-failures">Failures before auto-idle</label>
+        <input id="cm-failures" name="consecutive_failures_pause" type="number" min="1" placeholder="e.g. 3">
+        <p class="hint">after this many LLM errors in a row the topic idles</p>
+      </div>
+      <button type="submit" class="primary">Save Manager settings</button>
     </form>
+
     <form id="config-server" class="panel">
       <h2>Topic Server settings</h2>
-      <label>LLM base URL (compaction) <input name="llm_base_url"></label>
-      <label>LLM API key <input name="llm_api_key" type="password"></label>
-      <label>Compaction trigger (messages) <input name="trigger_messages" type="number" min="1"></label>
-      <label>Context messages (K) <input name="context_messages" type="number" min="1"></label>
-      <button type="submit">Save Server settings</button>
+      <p class="panel-sub muted small">How the rolling summary (compaction) is built.</p>
+      <div class="field">
+        <label for="cs-llm-base">LLM base URL (compaction)</label>
+        <input id="cs-llm-base" name="llm_base_url" placeholder="https://api.openai.com/v1">
+        <p class="hint">the LLM used to summarize old messages</p>
+      </div>
+      <div class="field">
+        <label for="cs-llm-key">LLM API key</label>
+        <input id="cs-llm-key" name="llm_api_key" type="password" placeholder="sk-…">
+        <p class="hint">sent with every compaction call; stored on the server</p>
+      </div>
+      <div class="field">
+        <label for="cs-trigger">Compaction trigger (messages)</label>
+        <input id="cs-trigger" name="trigger_messages" type="number" min="1" placeholder="e.g. 40">
+        <p class="hint">when the transcript grows past this, older messages are summarized</p>
+      </div>
+      <div class="field">
+        <label for="cs-context">Context messages (K)</label>
+        <input id="cs-context" name="context_messages" type="number" min="1" placeholder="e.g. 10">
+        <p class="hint">how many recent messages the bots see</p>
+      </div>
+      <button type="submit" class="primary">Save Server settings</button>
     </form>
   </div>
 </main>
@@ -103,10 +217,12 @@
     <div id="dlg-body"></div>
     <div class="dlg-actions">
       <button value="cancel" type="submit" class="danger" formnovalidate>Cancel</button>
-      <button value="ok" type="submit">Confirm</button>
+      <button value="ok" type="submit" class="primary">Confirm</button>
     </div>
   </form>
 </dialog>
+
+<div id="toast" aria-live="polite"></div>
 
 <script src="app.js"></script>
 </body>

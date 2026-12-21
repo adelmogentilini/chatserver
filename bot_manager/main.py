@@ -116,7 +116,7 @@ class InternalBotSpeaker(BotSpeaker):
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
                 ]},
-                headers=_auth_headers(self.llm_cfg.get("api_key")),
+                headers=self._headers(context, self.llm_cfg.get("api_key")),
             )
             resp.raise_for_status()
             return resp.json()["choices"][0]["message"]["content"].strip()
@@ -136,10 +136,17 @@ class InternalBotSpeaker(BotSpeaker):
         return "\n".join(lines)
 
 
-def _auth_headers(api_key: str | None) -> dict:
-    if not api_key:
-        return {}
-    return {"Authorization": f"Bearer {api_key}"}
+    @staticmethod
+    def _headers(context: dict, api_key: str | None) -> dict:
+        """Request headers. OpenCode Go requires a stable x-opencode-session
+        per conversation (topic) — without it the endpoint answers
+        400 MissingSessionID. Other OpenAI-compatible servers ignore it."""
+        headers = {"User-Agent": "dialog-hub/2.0"}
+        if context.get("topic_id"):
+            headers["x-opencode-session"] = f"dialoghub-{context['topic_id']}"
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        return headers
 
 
 # ---------------------------------------------------------------------------
